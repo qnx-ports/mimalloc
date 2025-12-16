@@ -48,9 +48,11 @@ terms of the MIT license. A copy of the license can be found in the file
   #include <sys/domainset.h>
   #endif
   #include <sys/sysctl.h>
+#elif defined(__QNX__)
+  #include <fcntl.h>
 #endif
 
-#if !defined(__HAIKU__) && !defined(__APPLE__) && !defined(__CYGWIN__)
+#if !defined(__HAIKU__) && !defined(__APPLE__) && !defined(__CYGWIN__) && !defined(__QNX__)
   #define MI_HAS_SYSCALL_H
   #include <sys/syscall.h>
 #endif
@@ -154,6 +156,8 @@ int _mi_prim_free(void* addr, size_t size ) {
 static int unix_madvise(void* addr, size_t size, int advice) {
   #if defined(__sun)
   return madvise((caddr_t)addr, size, advice);  // Solaris needs cast (issue #520)
+  #elif defined(__QNX__)
+  return posix_madvise(addr, size, advice);
   #else
   return madvise(addr, size, advice);
   #endif
@@ -327,6 +331,10 @@ int _mi_prim_alloc(size_t size, size_t try_alignment, bool commit, bool allow_la
 //---------------------------------------------
 // Commit/Reset
 //---------------------------------------------
+
+#if defined(__QNX__)
+#define MADV_DONTNEED POSIX_MADV_DONTNEED
+#endif
 
 static void unix_mprotect_hint(int err) {
   #if defined(__linux__) && (MI_SECURE>=2) // guard page around every mimalloc page
